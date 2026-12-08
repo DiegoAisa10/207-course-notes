@@ -27,19 +27,77 @@ abstract class Item {
   + getCatalogueNumber() : String
 }
 
-' TODO: add boxes for Book and DVD. What differs between them — a whole class,
-'       or just the value of a loan-period field?
+' Question 1: Candidate classes are Item, Book, DVD, ReferenceItem, Member,
+' Librarian, Catalogue, and Hold. Library is the setting. Title, catalogue
+' number, member number, late fee, and loan period are attributes. A loan is
+' represented here by the current borrower and due date of a borrowable item.
+' Member handles login and requests borrowing and holds. BorrowableItem handles
+' borrowing and loan status. Librarian requests catalogue additions and fee
+' waivers. Catalogue stores items, and Member stores the late fee.
+' Book and DVD subclasses supply different loan periods. ReferenceItem has no
+' borrowing operations. The specification gives no shared state or behaviour
+' that calls for a common Member/Librarian superclass.
 
-' TODO: reference-only items cannot be borrowed at all. Decide how to say that
-'       in the diagram: a subclass, or an interface (e.g. "Borrowable") that
-'       only some items realize?
+abstract class BorrowableItem {
+  - dueDate : LocalDate [0..1]
+  + {abstract} getLoanPeriodWeeks() : int
+  + borrow(member : Member) : void
+  + isOnLoan() : boolean
+  + placeHold(member : Member) : Hold
+}
 
-' TODO: add Member and Librarian. What do they have in common? Add the common
-'       supertype if you think one is warranted.
+class Book {
+  + getLoanPeriodWeeks() : int
+}
 
-' TODO: add whatever represents a hold, and connect it to the classes that need
-'       to know about it.
+class DVD {
+  + getLoanPeriodWeeks() : int
+}
 
-' TODO: add the arrows between all of your types.
+class ReferenceItem
+
+class Member {
+  - memberNumber : String
+  - lateFee : BigDecimal
+  + login(memberNumber : String) : boolean
+  + borrow(item : BorrowableItem) : void
+  + placeHold(item : BorrowableItem) : Hold
+  + waiveLateFee() : void
+}
+
+class Librarian {
+  + addItem(catalogue : Catalogue, item : Item) : void
+  + waiveLateFee(member : Member) : void
+}
+
+class Catalogue {
+  + addItem(item : Item) : void
+  + findItem(catalogueNumber : String) : Item
+}
+
+class Hold
+
+Item <|-- BorrowableItem
+Item <|-- ReferenceItem
+BorrowableItem <|-- Book
+BorrowableItem <|-- DVD
+
+Catalogue "1" --> "0..*" Item : lists
+BorrowableItem "0..*" --> "0..1" Member : current borrower
+BorrowableItem "1" --> "0..*" Hold : keeps
+Hold "0..*" --> "1" Member : requested by
+Librarian ..> Catalogue : adds items
+Librarian ..> Member : waives fees
+
+note right of Book : Loan period is 3 weeks
+note right of DVD : Loan period is 1 week
+note right of Catalogue : Catalogue numbers are unique
+
+' Question 2: Member.placeHold(item) delegates to BorrowableItem.placeHold(member).
+' BorrowableItem checks isOnLoan() using its current borrower. If the item is
+' on loan, it creates and keeps a Hold linked to the requesting Member.
+' BorrowableItem can answer the loan-status question directly from its own state.
+' Catalogue could instead track active loans in one place, which would make
+' library-wide loan queries easier but require a catalogue lookup for each hold.
 
 @enduml
